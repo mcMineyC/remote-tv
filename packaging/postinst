@@ -1,0 +1,26 @@
+#!/bin/sh
+set -e
+
+if [ "$1" != "configure" ]; then
+    exit 0
+fi
+
+if [ ! -x /usr/bin/ldid ]; then
+    echo "RemoteTV requires /usr/bin/ldid to sign its Apple TV binary." >&2
+    exit 1
+fi
+
+chown root:wheel \
+    /usr/local/bin/remote-tv \
+    /usr/local/share/remotetv/index.html \
+    /Library/LaunchDaemons/com.remotetv.daemon.plist
+chmod 755 /usr/local/bin/remote-tv
+chmod 644 \
+    /usr/local/share/remotetv/index.html \
+    /Library/LaunchDaemons/com.remotetv.daemon.plist
+/usr/bin/ldid -S /usr/local/bin/remote-tv
+touch /var/mobile/Library/Caches/jfdebug
+launchctl unload /Library/LaunchDaemons/com.remotetv.daemon.plist >/dev/null 2>&1 || true
+launchctl load /Library/LaunchDaemons/com.remotetv.daemon.plist
+
+exit 0

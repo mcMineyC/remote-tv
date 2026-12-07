@@ -1,0 +1,151 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Apple TV Remote</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      font: 16px system-ui, sans-serif;
+      background: #10131a;
+      color: #eef2ff;
+    }
+    * { box-sizing: border-box; }
+    body { max-width: 27rem; margin: 0 auto; padding: 1.2rem; }
+    h1 { margin: 0; font-size: 1.5rem; }
+    #status { min-height: 1.5rem; color: #aab3c5; }
+    .remote {
+      background: linear-gradient(145deg, #303744, #171b22);
+      border: 1px solid #49515e;
+      border-radius: 2rem;
+      box-shadow: 0 1rem 2rem #0008, inset 0 1px #ffffff18;
+      padding: 1.2rem;
+      max-width: 22rem;
+      margin: 1rem auto;
+    }
+    button {
+      appearance: none;
+      border: 1px solid #ffffff20;
+      color: #f7f8fb;
+      background: linear-gradient(#424955, #292e37);
+      font: inherit;
+      font-weight: 650;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 4px 8px #0005, inset 0 1px #ffffff18;
+    }
+    button:active { transform: translateY(2px); box-shadow: 0 1px 3px #0006; }
+    button:focus-visible { outline: 3px solid #69c5ff; outline-offset: 3px; }
+    .menu-row { display: flex; justify-content: space-between; gap: .8rem; margin-bottom: 1.4rem; }
+    .menu-row button { min-width: 6rem; border-radius: 1.3rem; padding: .7rem 1rem; }
+    .wheel {
+      width: min(100%, 17rem);
+      aspect-ratio: 1;
+      margin: 0 auto 1.3rem;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 25%, #59616e, #343a44 65%, #232831);
+      border: 1px solid #ffffff28;
+      box-shadow: inset 0 4px 12px #ffffff16, 0 8px 14px #0006;
+      display: grid;
+      grid-template: 1fr 1fr 1fr / 1fr 1fr 1fr;
+      padding: 1rem;
+    }
+    .wheel button { border: 0; box-shadow: none; background: transparent; }
+    .wheel .up { grid-area: 1 / 2; border-radius: 50% 50% 0 0; }
+    .wheel .left { grid-area: 2 / 1; border-radius: 50% 0 0 50%; }
+    .wheel .select {
+      grid-area: 2 / 2;
+      border-radius: 50%;
+      background: linear-gradient(#697280, #3e4551);
+      border: 1px solid #ffffff26;
+      font-size: .85rem;
+    }
+    .wheel .right { grid-area: 2 / 3; border-radius: 0 50% 50% 0; }
+    .wheel .down { grid-area: 3 / 2; border-radius: 0 0 50% 50%; }
+    .transport { display: flex; justify-content: center; }
+    .transport button { border-radius: 1.4rem; padding: .75rem 1.4rem; }
+    #cap { background: #62d6a5; color: #10131a; border-radius: .7rem; }
+    #screen { display: none; width: 100%; margin-top: 1rem; border-radius: .6rem; border: 1px solid #49515e; }
+  </style>
+</head>
+<body>
+  <h1>Apple TV Remote</h1>
+  <p id="status" role="status" aria-live="polite">Connecting…</p>
+  <img id="screen" alt="Latest Apple TV screencap">
+  <main class="remote" aria-label="Apple TV remote">
+    <div class="menu-row">
+      <button data-command="menu" aria-label="Menu">Menu</button>
+      <button id="cap" data-command="cap">Screen cap</button>
+    </div>
+    <div class="wheel" aria-label="Navigation">
+      <button class="up" data-command="up" aria-label="Up">▲</button>
+      <button class="left" data-command="left" aria-label="Left">◀</button>
+      <button class="select" data-command="select">Select</button>
+      <button class="right" data-command="right" aria-label="Right">▶</button>
+      <button class="down" data-command="down" aria-label="Down">▼</button>
+    </div>
+    <div class="transport">
+      <button data-command="playpause">▶ / ❚❚</button>
+    </div>
+  </main>
+  <script>
+    (() => {
+      const status = document.getElementById("status");
+      const screen = document.getElementById("screen");
+      const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+      const socket = new WebSocket(`${scheme}//${location.host}/ws`);
+      let capInFlight = false;
+      function sendCommand(command) {
+        if (socket.readyState !== WebSocket.OPEN) {
+          status.textContent = "Not connected";
+          return;
+        }
+        if (command === "cap" && capInFlight) return;
+        if (command === "cap") capInFlight = true;
+        socket.send(JSON.stringify({ command }));
+      }
+      function pollScreen() {
+        if (document.visibilityState === "visible") sendCommand("cap");
+      }
+      socket.addEventListener("open", () => {
+        status.textContent = "Connected";
+        pollScreen();
+        window.setInterval(pollScreen, 2000);
+      });
+      socket.addEventListener("close", () => { status.textContent = "Disconnected; reload to reconnect"; });
+      socket.addEventListener("error", () => { status.textContent = "WebSocket connection failed"; });
+      socket.addEventListener("message", event => {
+        let response;
+        try { response = JSON.parse(event.data); }
+        catch (_) { status.textContent = "Invalid response from remote"; return; }
+        if (!response.ok) {
+          if (response.command === "cap") capInFlight = false;
+          status.textContent = response.error || "Command failed";
+          return;
+        }
+        if (response.command === "cap") capInFlight = false;
+        status.textContent = response.command === "cap" ? "Screencap updated" : `Sent ${response.command}`;
+        if (response.imageUrl) {
+          screen.src = `${response.imageUrl}?t=${Date.now()}`;
+          screen.style.display = "block";
+        }
+      });
+      document.querySelectorAll("[data-command]").forEach(button => {
+        button.addEventListener("click", () => sendCommand(button.dataset.command));
+      });
+      document.addEventListener("keydown", event => {
+        const keys = {
+          ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right",
+          Enter: "select", Escape: "menu", " ": "playpause"
+        };
+        const command = keys[event.key];
+        if (!command || event.repeat || socket.readyState !== WebSocket.OPEN) return;
+        event.preventDefault();
+        sendCommand(command);
+      });
+    })();
+  </script>
+</body>
+</html>
