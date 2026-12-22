@@ -4,7 +4,7 @@ Native C++ HTTP/WebSocket remote daemon for JellyfinTV on Apple TV 3 (ARMv7, iOS
 
 ## Build and install
 
-Requires Xcode Command Line Tools and JellyfinTV's iPhoneOS 9.3 SDK. `make` uses `vendor/iPhoneOS9.3.sdk` when present, otherwise `../JellyfinTV/vendor/sdk/iPhoneOS9.3.sdk`.
+Requires Xcode Command Line Tools and the patched iPhoneOS 9.3 SDK. `tools/setup-sdk.sh` fetches it into `vendor/sdk`; without that, `make` uses `../JellyfinTV/vendor/sdk` if it exists.
 
 ```sh
 make
@@ -15,7 +15,7 @@ Or use `make install IP=<apple-tv-ip>`. Installer deploys the ARMv7 binary and p
 
 ## Debian release
 
-`./stage-package.sh VERSION` stages the ARMv7 daemon, web page, launchd job, and package scripts. Push a `v*` tag to run `.github/workflows/release-deb.yml`; it builds on a self-hosted macOS runner with the iPhoneOS 9.3 SDK, then publishes `remote-tv_VERSION_iphoneos-arm.deb`. Package installation signs the binary and loads launchd job; removing package unloads it.
+Push a version tag (`git tag v1.0.0 && git push origin v1.0.0`) to run `.github/workflows/release.yml`. It builds `RemoteTV_1.0.0.deb` on a GitHub-hosted macOS runner and attaches it to a release; a suffix (`v1.0.0-beta1`) makes it a prerelease. `packaging/build-deb.sh 1.0.0` builds the same package locally, into `out/`. Package installation signs the binary and loads the launchd job; removing the package unloads it.
 
 ## Remote
 
