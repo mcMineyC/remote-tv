@@ -1,9 +1,11 @@
 Package: com.mcMineyc.remote-tv
+Name: RemoteTV
 Version: @VERSION@
 Section: net
 Priority: optional
 Architecture: iphoneos-arm
 Maintainer: RemoteTV contributors <noreply@github.com>
 Depends: ldid
+Installed-Size: @SIZE@
 Description: WebSocket remote control daemon for JellyfinTV on Apple TV 3
  Hosts a remote-control page and dispatches input through JellyfinTV's debug channel.

@@ -1,5 +1,5 @@
 CXX := clang++
-SDK ?= $(shell if test -d vendor/iPhoneOS9.3.sdk; then echo vendor/iPhoneOS9.3.sdk; else echo ../JellyfinTV/vendor/sdk/iPhoneOS9.3.sdk; fi)
+SDK ?= $(shell if test -d ../JellyfinTV/vendor/sdk/iPhoneOS9.3.sdk && ! test -d vendor/sdk/iPhoneOS9.3.sdk; then echo ../JellyfinTV/vendor/sdk/iPhoneOS9.3.sdk; else echo vendor/sdk/iPhoneOS9.3.sdk; fi)
 DEVICE_TARGET := build/remote-tv-armv7
 HOST_TARGET := build/remote-tv-host
 DEVICE_FLAGS := -target armv7-apple-ios8.0 -isysroot $(SDK) -miphoneos-version-min=8.0 \
@@ -10,7 +10,7 @@ HOST_FLAGS := -std=c++11 -O2 -Wall -Wextra -Wpedantic
 all: $(DEVICE_TARGET)
 
 $(DEVICE_TARGET): remote.cpp
-	@test -d "$(SDK)" || (echo "iPhoneOS SDK missing: $(SDK)" >&2; exit 1)
+	@test -d "$(SDK)" || (echo "iPhoneOS SDK missing: $(SDK) (run tools/setup-sdk.sh)" >&2; exit 1)
 	mkdir -p build
 	$(CXX) $(DEVICE_FLAGS) remote.cpp -o $@
 
